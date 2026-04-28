@@ -1,0 +1,3307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#050814" />
+  <title>NYX Cell Counter PWA</title>
+
+  <style>
+    :root {
+      --bg: #050814;
+      --panel: rgba(10, 16, 29, 0.96);
+      --key: rgba(23, 38, 64, 0.98);
+      --key-hot: rgba(56, 24, 46, 0.98);
+      --line: rgba(148, 163, 184, 0.18);
+      --line-strong: rgba(103, 232, 249, 0.38);
+      --hot-line: rgba(251, 113, 133, 0.40);
+      --text: #eef6ff;
+      --soft: #c8d6ea;
+      --muted: #8fa2bf;
+      --accent: #67e8f9;
+      --accent2: #a78bfa;
+      --danger: #fb7185;
+      --ok: #34d399;
+      --radius: 20px;
+      --gap: 8px;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.14), transparent 34%),
+        radial-gradient(circle at 100% 100%, rgba(167, 139, 250, 0.13), transparent 38%),
+        linear-gradient(145deg, #050814, #081020 55%, #050814);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: 100vw;
+      height: 100vh;
+      min-height: -webkit-fill-available;
+      height: 100dvh;
+      padding:
+        max(7px, env(safe-area-inset-top))
+        max(7px, env(safe-area-inset-right))
+        max(7px, env(safe-area-inset-bottom))
+        max(7px, env(safe-area-inset-left));
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: var(--gap);
+      overflow: hidden;
+    }
+
+    .hud {
+      display: grid;
+      gap: var(--gap);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(10, 16, 29, 0.92);
+      box-shadow: 0 16px 52px rgba(0,0,0,.35);
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .readout-row {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .readout {
+      min-width: 122px;
+      display: grid;
+      align-content: center;
+      gap: 2px;
+    }
+
+    .mode {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      font-weight: 950;
+      font-size: clamp(0.58rem, 1.75vw, 0.76rem);
+      white-space: nowrap;
+    }
+
+    .total {
+      margin: 0;
+      line-height: 0.78;
+      font-size: clamp(3rem, 13vw, 5.75rem);
+      font-weight: 950;
+      letter-spacing: -0.085em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .total small {
+      font-size: 0.31em;
+      color: var(--muted);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+    }
+
+    .progress-wrap {
+      min-width: 0;
+      display: grid;
+      align-content: center;
+      gap: 7px;
+    }
+
+    .progress {
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, 0.13);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .progress i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 120ms ease;
+    }
+
+    .status {
+      min-width: 0;
+      color: var(--soft);
+      font-size: clamp(0.72rem, 2.15vw, 0.95rem);
+      line-height: 1.14;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .timer-inline {
+      color: var(--accent);
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .control-row {
+      min-width: 0;
+      display: grid;
+      gap: 6px;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    }
+
+    .btn {
+      min-width: 0;
+      min-height: 38px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.82);
+      color: var(--text);
+      font-weight: 950;
+      font-size: clamp(0.68rem, 2.05vw, 0.92rem);
+      text-align: center;
+      padding: 0 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn.active {
+      border-color: var(--line-strong);
+      background: linear-gradient(135deg, rgba(103,232,249,.24), rgba(167,139,250,.18));
+    }
+
+    .btn.good {
+      border-color: rgba(52, 211, 153, 0.36);
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    .btn.danger {
+      border-color: rgba(251, 113, 133, 0.40);
+      background: rgba(251, 113, 133, 0.16);
+    }
+
+    .btn:active,
+    .key:active,
+    .float-fullscreen:active {
+      transform: translateY(1px) scale(0.992);
+      filter: brightness(1.12);
+    }
+
+    .keys {
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(10, 16, 29, 0.62);
+      box-shadow: 0 16px 52px rgba(0,0,0,.33);
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 1fr;
+    }
+
+    .key {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto 1fr;
+      gap: 2px 9px;
+      border-radius: 19px;
+      border: 1px solid rgba(103, 232, 249, 0.25);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.13), transparent 48%),
+        linear-gradient(145deg, var(--key), rgba(20, 34, 58, 0.98));
+      color: var(--text);
+      box-shadow: 0 10px 28px rgba(0,0,0,.22);
+      overflow: hidden;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .key.hot {
+      border-color: var(--hot-line);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(251, 113, 133, 0.16), transparent 52%),
+        linear-gradient(145deg, var(--key-hot), rgba(38, 27, 51, 0.98));
+    }
+
+    .key.wide {
+      grid-column: span 2;
+    }
+
+    .key-name {
+      grid-column: 1 / 2;
+      min-width: 0;
+      color: var(--text);
+      font-size: clamp(0.92rem, 4.25vw, 1.45rem);
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+      font-weight: 950;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .key-count {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      align-self: center;
+      justify-self: end;
+      color: var(--text);
+      font-size: clamp(2.65rem, 13vw, 5.25rem);
+      line-height: 0.78;
+      letter-spacing: -0.085em;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .key-sub {
+      grid-column: 1 / 2;
+      align-self: center;
+      color: var(--muted);
+      font-size: clamp(0.58rem, 2.2vw, 0.78rem);
+      line-height: 1.08;
+      font-weight: 760;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .key-pct {
+      display: none;
+    }
+
+    .grid.urine {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid.urine .key {
+      padding: 20px;
+      border-radius: 26px;
+    }
+
+    .grid.urine .key-name {
+      font-size: clamp(1.55rem, 8vw, 2.6rem);
+    }
+
+    .grid.urine .key-count {
+      font-size: clamp(5.2rem, 28vw, 10rem);
+    }
+
+    .grid.urine .key-sub {
+      font-size: clamp(0.82rem, 3.2vw, 1.1rem);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      z-index: 120;
+      transform: translateX(-50%) translateY(130%);
+      max-width: 92vw;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.97);
+      color: var(--soft);
+      font-size: 0.88rem;
+      font-weight: 900;
+      box-shadow: 0 18px 44px rgba(0,0,0,.45);
+      transition: transform 160ms ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .float-fullscreen {
+      display: none;
+      position: fixed;
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      z-index: 95;
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.94);
+      box-shadow: 0 14px 42px rgba(0,0,0,.42);
+      font-weight: 950;
+      font-size: 0.86rem;
+    }
+
+    .float-fullscreen.show {
+      display: block;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(3, 6, 15, 0.74);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal.show {
+      display: grid;
+    }
+
+    .modal-card {
+      width: min(760px, 94vw);
+      max-height: 86dvh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background: rgba(10, 16, 29, 0.98);
+      box-shadow: 0 26px 90px rgba(0,0,0,.58);
+      padding: 16px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: -0.035em;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: right;
+    }
+
+    .summary-table th:first-child,
+    .summary-table td:first-child {
+      text-align: left;
+    }
+
+    .summary-table th {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .erythroblast-summary {
+      text-align: left !important;
+      color: var(--soft);
+      background: rgba(103, 232, 249, 0.08);
+      border-left: 3px solid var(--accent);
+      font-weight: 950;
+      letter-spacing: -0.02em;
+    }
+
+    .erythroblast-summary strong {
+      color: var(--accent);
+      font-size: 1.08em;
+    }
+
+    .method-note {
+      margin: 0 0 12px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(103, 232, 249, 0.26);
+      background: rgba(103, 232, 249, 0.08);
+      color: var(--soft);
+      font-weight: 850;
+      line-height: 1.25;
+    }
+
+    .method-note strong {
+      color: var(--accent);
+    }
+
+    .muted-note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.28;
+    }
+
+    .method-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(103, 232, 249, 0.28);
+      background: rgba(103, 232, 249, 0.08);
+      color: var(--accent);
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    @media (orientation: landscape) {
+      :root {
+        --gap: 7px;
+      }
+
+      .app {
+        grid-template-rows: minmax(84px, 18dvh) 1fr;
+      }
+
+      .hud {
+        grid-template-columns: minmax(270px, 0.95fr) minmax(435px, 1.35fr);
+        align-items: stretch;
+      }
+
+      .readout-row {
+        grid-template-columns: auto 1fr;
+      }
+
+      .control-row {
+        grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+        align-content: center;
+      }
+
+      .btn {
+        min-height: clamp(31px, 6.2dvh, 42px);
+        font-size: clamp(0.66rem, 1.9dvh, 0.9rem);
+      }
+
+      .total {
+        font-size: clamp(3rem, 10.5dvh, 5rem);
+      }
+
+      .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+      }
+
+      .key {
+        border-radius: 20px;
+        padding: 11px 13px;
+      }
+
+      .key-name {
+        font-size: clamp(0.95rem, 3.1dvh, 1.5rem);
+      }
+
+      .key-count {
+        font-size: clamp(3rem, 10.5dvh, 5.8rem);
+      }
+
+      .key-sub {
+        font-size: clamp(0.62rem, 1.8dvh, 0.82rem);
+      }
+
+      .key-pct {
+        font-size: clamp(0.78rem, 2.1dvh, 1rem);
+      }
+
+      .grid.urine {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 1fr;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .app {
+        grid-template-rows: minmax(74px, 18dvh) 1fr;
+        padding: 6px;
+      }
+
+      .hud {
+        padding: 6px;
+        border-radius: 17px;
+      }
+
+      .readout {
+        min-width: 104px;
+      }
+
+      .mode {
+        font-size: 0.55rem;
+      }
+
+      .total {
+        font-size: clamp(2.5rem, 9.3dvh, 4.25rem);
+      }
+
+      .progress {
+        height: 10px;
+      }
+
+      .status {
+        font-size: 0.72rem;
+      }
+
+      .control-row {
+        gap: 5px;
+      }
+
+      .btn {
+        min-height: 28px;
+        border-radius: 11px;
+        font-size: 0.66rem;
+      }
+
+      .keys {
+        padding: 7px;
+        border-radius: 17px;
+      }
+
+      .grid {
+        gap: 7px;
+      }
+
+      .key {
+        border-radius: 16px;
+        padding: 8px 10px;
+        gap: 2px 8px;
+      }
+
+      .key-name {
+        font-size: clamp(0.82rem, 3.1dvh, 1.16rem);
+      }
+
+      .key-count {
+        font-size: clamp(2.35rem, 9.6dvh, 4.1rem);
+      }
+
+      .key-sub {
+        display: none;
+      }
+
+      .key-pct {
+        font-size: 0.7rem;
+      }
+    }
+
+    @media (orientation: portrait) {
+      .app {
+        grid-template-rows: auto 1fr;
+      }
+
+      .hud {
+        grid-template-columns: 1fr;
+      }
+
+      .control-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .btn {
+        min-height: clamp(38px, 5.2vh, 48px);
+      }
+
+      .keys {
+        padding: 8px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+      }
+
+      .key {
+        padding: 9px 10px;
+      }
+
+      .key-sub {
+        display: none;
+      }
+
+      .key-count {
+        font-size: clamp(2.3rem, 12vw, 4.8rem);
+      }
+
+      .key-name {
+        font-size: clamp(0.9rem, 4.15vw, 1.35rem);
+      }
+    }
+
+    @media (orientation: portrait) and (max-height: 760px) {
+      .control-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .btn {
+        min-height: 34px;
+        font-size: 0.68rem;
+      }
+
+      .progress {
+        height: 10px;
+      }
+
+      .status {
+        font-size: 0.7rem;
+      }
+
+      .key {
+        border-radius: 16px;
+        padding: 8px;
+      }
+
+      .key-pct {
+        font-size: 0.68rem;
+      }
+    }
+  
+    /* v15: HUD compacto e sem truncamento */
+    .readout-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .timer-box {
+      min-width: 104px;
+      align-self: center;
+      justify-self: end;
+      display: grid;
+      gap: 2px;
+      padding: 7px 10px;
+      border-radius: 15px;
+      border: 1px solid rgba(103, 232, 249, 0.24);
+      background: rgba(5, 8, 20, 0.48);
+      text-align: center;
+    }
+
+    .timer-box b {
+      color: var(--muted);
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+    }
+
+    .timer-box span {
+      color: var(--accent);
+      font-size: clamp(1.05rem, 3.2vw, 1.45rem);
+      line-height: 1;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .control-row {
+      align-content: center;
+    }
+
+    @media (orientation: landscape) {
+      .hud {
+        grid-template-columns: minmax(360px, 1fr) minmax(410px, 0.92fr);
+        grid-template-rows: 1fr;
+      }
+
+      .control-row {
+        grid-template-columns: repeat(3, minmax(84px, 1fr));
+        grid-auto-rows: 1fr;
+        height: 100%;
+      }
+
+      .btn {
+        min-height: 0;
+        height: 100%;
+        border-radius: 14px;
+        font-size: clamp(0.72rem, 2.15dvh, 0.92rem);
+      }
+
+      .status {
+        max-width: none;
+        font-size: clamp(0.72rem, 2.15dvh, 0.9rem);
+      }
+
+      .timer-inline {
+        display: none;
+      }
+
+      .app {
+        grid-template-rows: minmax(92px, 17.5dvh) 1fr;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .app {
+        grid-template-rows: minmax(78px, 17.5dvh) 1fr;
+      }
+
+      .hud {
+        grid-template-columns: minmax(335px, 1fr) minmax(390px, 0.92fr);
+        padding: 6px;
+        gap: 6px;
+      }
+
+      .timer-box {
+        min-width: 86px;
+        padding: 5px 7px;
+        border-radius: 12px;
+      }
+
+      .timer-box b {
+        font-size: 0.48rem;
+      }
+
+      .timer-box span {
+        font-size: clamp(0.95rem, 3.9dvh, 1.18rem);
+      }
+
+      .control-row {
+        grid-template-columns: repeat(3, minmax(74px, 1fr));
+        gap: 5px;
+      }
+
+      .btn {
+        border-radius: 11px;
+        font-size: clamp(0.62rem, 2.05dvh, 0.78rem);
+      }
+
+      .readout {
+        min-width: 92px;
+      }
+
+      .total {
+        font-size: clamp(2.35rem, 8.8dvh, 4rem);
+      }
+
+      .progress {
+        height: 9px;
+      }
+    }
+
+    @media (orientation: portrait) {
+      .readout-row {
+        grid-template-columns: auto 1fr;
+      }
+
+      .timer-box {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        text-align: left;
+      }
+
+      .timer-box span {
+        text-align: right;
+      }
+
+      .control-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+  
+    /* v16: tela inicial e ajuste manual do timer */
+    .home-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      display: grid;
+      place-items: center;
+      padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background:
+        radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.16), transparent 34%),
+        radial-gradient(circle at 100% 100%, rgba(167, 139, 250, 0.14), transparent 38%),
+        linear-gradient(145deg, rgba(5, 8, 20, 0.98), rgba(8, 16, 32, 0.99));
+      backdrop-filter: blur(8px);
+    }
+
+    .home-screen.hidden {
+      display: none;
+    }
+
+    .home-card {
+      width: min(860px, 96vw);
+      display: grid;
+      gap: 16px;
+    }
+
+    .home-head {
+      display: grid;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .home-head h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 5vw, 2.4rem);
+      line-height: 1;
+      letter-spacing: -0.06em;
+    }
+
+    .home-head p {
+      margin: 0;
+      color: var(--muted);
+      font-weight: 780;
+      font-size: clamp(0.86rem, 2.4vw, 1rem);
+    }
+
+    .home-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .home-option {
+      min-height: clamp(150px, 28dvh, 220px);
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+      padding: 18px;
+      border-radius: 28px;
+      border: 1px solid rgba(103, 232, 249, 0.24);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.13), transparent 48%),
+        linear-gradient(145deg, rgba(23, 38, 64, 0.98), rgba(15, 26, 45, 0.98));
+      text-align: left;
+      box-shadow: 0 18px 52px rgba(0,0,0,.35);
+    }
+
+    .home-option.hot {
+      border-color: rgba(251, 113, 133, 0.36);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(251, 113, 133, 0.15), transparent 50%),
+        linear-gradient(145deg, rgba(56, 24, 46, 0.98), rgba(31, 25, 45, 0.98));
+    }
+
+    .home-option.timer {
+      border-color: rgba(167, 139, 250, 0.36);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(167, 139, 250, 0.16), transparent 50%),
+        linear-gradient(145deg, rgba(34, 31, 68, 0.98), rgba(17, 26, 48, 0.98));
+    }
+
+    .home-option b {
+      font-size: clamp(1.2rem, 3vw, 1.7rem);
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+
+    .home-option span {
+      color: var(--soft);
+      line-height: 1.25;
+      font-weight: 750;
+      font-size: clamp(0.82rem, 2vw, 0.95rem);
+    }
+
+    .home-option small {
+      color: var(--accent);
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-size: 0.68rem;
+    }
+
+    .timer-box {
+      cursor: pointer;
+    }
+
+    .timer-panel {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 10px;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .timer-display-large {
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 28px;
+      border: 1px solid rgba(167, 139, 250, 0.34);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(167, 139, 250, 0.16), transparent 48%),
+        linear-gradient(145deg, rgba(17, 26, 48, 0.96), rgba(10, 16, 29, 0.96));
+      box-shadow: 0 16px 52px rgba(0,0,0,.33);
+      padding: 20px;
+      text-align: center;
+    }
+
+    .timer-display-large button {
+      width: 100%;
+      height: 100%;
+      border-radius: 26px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      gap: 8px;
+    }
+
+    .timer-display-large .timer-mode-big {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-weight: 950;
+      font-size: clamp(0.72rem, 2.2vw, 1rem);
+    }
+
+    .timer-display-large .timer-time-big {
+      font-size: clamp(4.2rem, 20vw, 12rem);
+      line-height: 0.78;
+      letter-spacing: -0.08em;
+      font-weight: 950;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-display-large .timer-hint {
+      color: var(--soft);
+      font-weight: 820;
+      font-size: clamp(0.85rem, 2.4vw, 1.05rem);
+    }
+
+    .timer-presets {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .timer-adjust-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .timer-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .timer-field label {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 950;
+    }
+
+    .timer-field input {
+      min-height: 54px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(5, 8, 20, 0.62);
+      color: var(--text);
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-adjust-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (orientation: portrait) {
+      .home-options {
+        grid-template-columns: 1fr;
+      }
+
+      .home-option {
+        min-height: 120px;
+      }
+
+      .timer-presets {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .timer-display-large .timer-time-big {
+        font-size: clamp(4.4rem, 28vw, 8.5rem);
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .home-option {
+        min-height: 128px;
+        padding: 14px;
+        border-radius: 22px;
+      }
+
+      .home-card {
+        gap: 12px;
+      }
+
+      .timer-panel {
+        gap: 7px;
+      }
+
+      .timer-presets {
+        gap: 6px;
+      }
+    }
+
+  
+    .grid.timer-grid {
+      display: block;
+    }
+
+  
+    /* v17: módulo Calculadoras */
+    .home-options {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .home-option.calc {
+      border-color: rgba(52, 211, 153, 0.34);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(52, 211, 153, 0.14), transparent 50%),
+        linear-gradient(145deg, rgba(20, 52, 45, 0.98), rgba(17, 26, 48, 0.98));
+    }
+
+    .grid.calc-grid {
+      display: block;
+    }
+
+    .calc-panel {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      padding: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+
+    .calc-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.8fr) minmax(360px, 1.2fr);
+      gap: 10px;
+      min-height: 100%;
+    }
+
+    .calc-card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.08), transparent 46%),
+        rgba(10, 16, 29, 0.86);
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.18);
+    }
+
+    .calc-card h3 {
+      margin: 0 0 10px;
+      font-size: clamp(1rem, 2.2vw, 1.22rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .calc-card p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.28;
+      font-weight: 740;
+    }
+
+    .calc-simple {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .calc-expression {
+      width: 100%;
+      min-height: 54px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(5, 8, 20, 0.62);
+      color: var(--text);
+      padding: 0 14px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-result-main {
+      min-height: 72px;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      border: 1px solid rgba(103, 232, 249, 0.24);
+      background: rgba(103, 232, 249, 0.08);
+      color: var(--accent);
+      font-size: clamp(1.7rem, 5vw, 3rem);
+      line-height: 1;
+      font-weight: 950;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .calc-grid-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    .field label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      font-weight: 950;
+      font-size: 0.62rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .field input,
+    .field select {
+      min-width: 0;
+      min-height: 42px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      background: rgba(5, 8, 20, 0.62);
+      color: var(--text);
+      padding: 0 10px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-output {
+      margin-top: 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .out-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      border-radius: 14px;
+      padding: 8px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.13);
+      background: rgba(5, 8, 20, 0.40);
+      color: var(--soft);
+      font-size: 0.86rem;
+      font-weight: 820;
+    }
+
+    .out-line strong {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .calc-note {
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.22;
+      margin-top: 8px;
+    }
+
+    @media (orientation: portrait) {
+      .home-options {
+        grid-template-columns: 1fr;
+      }
+
+      .calc-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .calc-grid-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .calc-card {
+        padding: 10px;
+        border-radius: 18px;
+      }
+
+      .calc-card h3 {
+        margin-bottom: 8px;
+      }
+
+      .field input,
+      .field select {
+        min-height: 34px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+      }
+
+      .calc-expression {
+        min-height: 40px;
+        font-size: 0.95rem;
+      }
+
+      .calc-result-main {
+        min-height: 48px;
+        font-size: clamp(1.25rem, 4vw, 2rem);
+      }
+
+      .out-line {
+        padding: 6px 8px;
+        font-size: 0.76rem;
+      }
+
+      .calc-note {
+        display: none;
+      }
+    }
+
+  
+    /* v18: início no HUD + calculadoras em telas individuais + teclado próprio */
+    .calc-home {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      padding: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+
+    .calc-home-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      min-height: 100%;
+    }
+
+    .calc-choice {
+      min-height: 128px;
+      border-radius: 24px;
+      border: 1px solid rgba(103, 232, 249, 0.25);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(52, 211, 153, 0.12), transparent 50%),
+        linear-gradient(145deg, rgba(20, 52, 45, 0.94), rgba(17, 26, 48, 0.98));
+      color: var(--text);
+      text-align: left;
+      padding: 14px;
+      display: grid;
+      align-content: space-between;
+      gap: 8px;
+      box-shadow: 0 12px 36px rgba(0,0,0,.22);
+    }
+
+    .calc-choice small {
+      color: var(--accent);
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 950;
+    }
+
+    .calc-choice b {
+      font-size: clamp(1.02rem, 2.5vw, 1.32rem);
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+
+    .calc-choice span {
+      color: var(--soft);
+      font-size: 0.78rem;
+      line-height: 1.22;
+      font-weight: 760;
+    }
+
+    .calc-screen {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .calc-shortcuts {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+
+    .calc-shortcuts .btn {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 0 10px;
+    }
+
+    .calc-work {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(220px, 0.52fr);
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .calc-detail-card,
+    .calc-keypad-card {
+      min-height: 0;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.08), transparent 48%),
+        rgba(10, 16, 29, 0.88);
+      padding: 14px;
+      box-shadow: 0 12px 36px rgba(0,0,0,.22);
+      overflow: auto;
+    }
+
+    .calc-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .calc-title-row h3 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+
+    .calc-title-row p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.2;
+      font-weight: 760;
+    }
+
+    .field-grid.calc-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .calc-field input[readonly] {
+      cursor: pointer;
+      caret-color: transparent;
+    }
+
+    .calc-field input.active {
+      border-color: var(--line-strong);
+      background: rgba(103, 232, 249, 0.10);
+      box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.20);
+    }
+
+    .calc-expression-display {
+      min-height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(5, 8, 20, 0.62);
+      color: var(--text);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      font-weight: 950;
+      letter-spacing: -0.035em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-expression-display.active {
+      border-color: var(--line-strong);
+      background: rgba(103, 232, 249, 0.10);
+    }
+
+    .calc-output.v18 {
+      margin-top: 12px;
+    }
+
+    .calc-keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      height: 100%;
+      align-content: start;
+    }
+
+    .keypad-btn {
+      min-height: clamp(42px, 8.2vh, 58px);
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text);
+      font-weight: 950;
+      font-size: clamp(1rem, 3.2vw, 1.35rem);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .keypad-btn.op {
+      border-color: rgba(167, 139, 250, 0.32);
+      background: rgba(167, 139, 250, 0.13);
+    }
+
+    .keypad-btn.danger {
+      border-color: rgba(251, 113, 133, 0.36);
+      background: rgba(251, 113, 133, 0.14);
+    }
+
+    .keypad-btn.good {
+      border-color: rgba(52, 211, 153, 0.36);
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    .keypad-btn:active,
+    .calc-choice:active {
+      transform: translateY(1px) scale(0.992);
+      filter: brightness(1.12);
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (orientation: portrait) {
+      .calc-home-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .calc-work {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+
+      .calc-keypad-card {
+        overflow: visible;
+      }
+
+      .calc-keypad {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .keypad-btn {
+        min-height: 48px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .calc-home-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .calc-choice {
+        min-height: 102px;
+        padding: 10px;
+        border-radius: 18px;
+      }
+
+      .calc-choice span {
+        display: none;
+      }
+
+      .calc-work {
+        grid-template-columns: minmax(360px, 1fr) minmax(260px, .55fr);
+        gap: 7px;
+      }
+
+      .calc-detail-card,
+      .calc-keypad-card {
+        padding: 10px;
+        border-radius: 18px;
+      }
+
+      .calc-shortcuts .btn {
+        min-height: 29px;
+        font-size: 0.68rem;
+      }
+
+      .field-grid.calc-fields {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .keypad-btn {
+        min-height: 34px;
+        border-radius: 12px;
+        font-size: 0.92rem;
+      }
+
+      .calc-title-row p,
+      .calc-note {
+        display: none;
+      }
+    }
+
+  
+    /* v19: remove botão Timer redundante no módulo Timer */
+    @media (orientation: portrait) {
+      .control-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (orientation: landscape) {
+      .control-row {
+        grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+      }
+    }
+
+  
+    /* v20: remoção de redundâncias visuais */
+    .timer-readout-clean {
+      grid-template-columns: auto 1fr;
+    }
+
+    .timer-readout-clean .total {
+      font-size: clamp(2.6rem, 10vw, 4.8rem);
+      letter-spacing: -0.05em;
+    }
+
+    @media (orientation: landscape) {
+      .timer-readout-clean {
+        grid-template-columns: auto 1fr;
+      }
+    }
+
+    @media (orientation: portrait) {
+      .timer-readout-clean {
+        grid-template-columns: auto 1fr;
+      }
+    }
+
+  
+    /* v21: timer fora do HUD; timer fica em módulo próprio */
+    .readout-row {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .timer-readout-clean {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    @media (orientation: portrait) {
+      .readout-row {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+    }
+
+    @media (orientation: landscape) {
+      .readout-row {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+    }
+
+  
+    /* v22: Timer = navegação; Iniciar/Pausar = controle */
+    #timerBtn {
+      border-color: rgba(52, 211, 153, 0.36);
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    #timerBtn.active {
+      border-color: rgba(251, 191, 36, 0.42);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+  
+    /* v23: compatibilidade iOS/Safari */
+    html {
+      height: -webkit-fill-available;
+    }
+
+    @supports (-webkit-touch-callout: none) {
+      body {
+        min-height: -webkit-fill-available;
+      }
+
+      .app {
+        min-height: -webkit-fill-available;
+      }
+    }
+
+  
+    /* v24: reforço de toque em iOS */
+    .home-option,
+    .btn,
+    .key,
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+  </style>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <meta name="apple-mobile-web-app-title" content="NYX Counter" />
+
+</head>
+
+<body>
+  <section class="home-screen" id="homeScreen">
+    <article class="home-card">
+      <header class="home-head">
+        <h1>NYX Cell Counter</h1>
+        <p>Selecione o módulo de trabalho</p>
+      </header>
+
+      <section class="home-options">
+        <button class="home-option hot" data-home-mode="hemato" onclick="selectModule('hemato')" type="button">
+          <small>Diferencial</small>
+          <b>Hematologia</b>
+          <span>Contagem leucocitária até 100 células, com eritroblastos separados.</span>
+        </button>
+
+        <button class="home-option" data-home-mode="urine" onclick="selectModule('urine')" type="button">
+          <small>Sedimento</small>
+          <b>Urina</b>
+          <span>Leucócitos e hemácias com cálculo por Neubauer ou K-Cell.</span>
+        </button>
+
+        <button class="home-option timer" data-home-mode="timer" onclick="selectModule('timer')" type="button">
+          <small>Tempo</small>
+          <b>Timer</b>
+          <span>Cronômetro ou contagem regressiva com ajuste manual.</span>
+        </button>
+
+        <button class="home-option calc" data-home-mode="calc" onclick="selectModule('calc')" type="button">
+          <small>Ferramentas</small>
+          <b>Calculadoras</b>
+          <span>Bioquímica, eletrólitos, gasometria, rim, cardio e coagulação.</span>
+        </button>
+      </section>
+    </article>
+  </section>
+
+  <main class="app">
+    <section class="hud" id="hud"></section>
+
+    <section class="keys">
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <button class="float-fullscreen" id="fullscreenBtn" type="button">Toque para tela cheia</button>
+
+  <section class="modal" id="timerAdjustModal" aria-hidden="true">
+    <article class="modal-card">
+      <div class="modal-head">
+        <h2>Ajustar timer</h2>
+        <button class="btn danger" id="closeTimerAdjust" type="button">Fechar</button>
+      </div>
+
+      <div class="timer-adjust-grid">
+        <div class="timer-field">
+          <label for="timerMinutes">Minutos</label>
+          <input id="timerMinutes" type="number" inputmode="numeric" min="0" max="999" value="5" />
+        </div>
+
+        <div class="timer-field">
+          <label for="timerSeconds">Segundos</label>
+          <input id="timerSeconds" type="number" inputmode="numeric" min="0" max="59" value="0" />
+        </div>
+      </div>
+
+      <section class="timer-adjust-actions">
+        <button class="btn" id="manualCronoBtn" type="button">Cronômetro</button>
+        <button class="btn good" id="applyTimerAdjust" type="button">Aplicar</button>
+        <button class="btn danger" id="resetTimerAdjust" type="button">Zerar</button>
+      </section>
+    </article>
+  </section>
+
+  <section class="modal" id="summaryModal" aria-hidden="true">
+    <article class="modal-card">
+      <div class="modal-head">
+        <h2>Resumo da contagem</h2>
+        <button class="btn danger" id="closeSummary" type="button">Fechar</button>
+      </div>
+      <div id="summaryContent"></div>
+    </article>
+  </section>
+
+  <div class="toast" id="toast">OK</div>
+
+  <script>
+    /* v24: fallbacks para Safari/WebView iOS antigos */
+    (function () {
+      if (window.NodeList && !NodeList.prototype.forEach) {
+        NodeList.prototype.forEach = Array.prototype.forEach;
+      }
+
+      if (window.HTMLCollection && !HTMLCollection.prototype.forEach) {
+        HTMLCollection.prototype.forEach = Array.prototype.forEach;
+      }
+
+      if (!Array.prototype.includes) {
+        Array.prototype.includes = function (searchElement) {
+          return this.indexOf(searchElement) !== -1;
+        };
+      }
+
+      if (!String.prototype.startsWith) {
+        String.prototype.startsWith = function (searchString, position) {
+          position = position || 0;
+          return this.substr(position, searchString.length) === searchString;
+        };
+      }
+    })();
+
+    const HEMATO_CELLS = [
+      { key: 'blast', label: 'Blasto', sub: 'Célula blástica', hot: true },
+      { key: 'promyelo', label: 'Promielócito', sub: 'Granulocítico jovem', hot: true },
+      { key: 'myelo', label: 'Mielócito', sub: 'Precursor granulocítico', hot: true },
+      { key: 'metamyelo', label: 'Metamielócito', sub: 'Precursor granulocítico', hot: true },
+      { key: 'band', label: 'Bastonete', sub: 'Neutrófilo jovem' },
+      { key: 'seg', label: 'Segmentado', sub: 'Neutrófilo segmentado' },
+      { key: 'eos', label: 'Eosinófilo', sub: 'Granulócito eosinofílico' },
+      { key: 'lymph', label: 'Linfócito', sub: 'Linfócito típico' },
+      { key: 'atypical', label: 'Linf. atípico', sub: 'Linfócito reativo' },
+      { key: 'mono', label: 'Monócito', sub: 'Monócito típico' },
+      { key: 'erythroblast', label: 'Eritroblastos', sub: 'Eritroide nucleada', wide: true, separate: true }
+    ];
+
+    const URINE_CELLS = [
+      { key: 'urineLeuko', label: 'Leucócitos', sub: 'Contagem urinária' },
+      { key: 'urineRbc', label: 'Hemácias', sub: 'Contagem urinária' }
+    ];
+
+    const state = {
+      mode: 'hemato',
+      target: 100,
+      sound: true,
+      vibration: true,
+      urineMethod: 'neubauer',
+      calc: {
+        active: 'menu',
+        activeField: null,
+        values: {}
+      },
+      timer: {
+        mode: 'up',
+        running: false,
+        startedAt: null,
+        elapsedMs: 0,
+        durationMs: 300000,
+        alarmed: false
+      },
+      hemato: {
+        counts: Object.fromEntries(HEMATO_CELLS.map(c => [c.key, 0])),
+        history: [],
+        subtotals: []
+      },
+      urine: {
+        counts: Object.fromEntries(URINE_CELLS.map(c => [c.key, 0])),
+        history: [],
+        subtotals: []
+      }
+    };
+
+    let audioCtx = null;
+    let toastTimer = null;
+    let wakeLock = null;
+    let lastFullscreenTry = 0;
+    let fullscreenRetryTimer = null;
+    let fullscreenRetryCount = 0;
+    let autoFullscreenEnabled = true;
+
+    const hud = document.getElementById('hud');
+    const grid = document.getElementById('grid');
+    const toast = document.getElementById('toast');
+    const homeScreen = document.getElementById('homeScreen');
+    const timerAdjustModal = document.getElementById('timerAdjustModal');
+    const closeTimerAdjust = document.getElementById('closeTimerAdjust');
+    const applyTimerAdjust = document.getElementById('applyTimerAdjust');
+    const resetTimerAdjust = document.getElementById('resetTimerAdjust');
+    const manualCronoBtn = document.getElementById('manualCronoBtn');
+    const timerMinutes = document.getElementById('timerMinutes');
+    const timerSeconds = document.getElementById('timerSeconds');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const summaryModal = document.getElementById('summaryModal');
+    const summaryContent = document.getElementById('summaryContent');
+    const closeSummary = document.getElementById('closeSummary');
+
+    function isIOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) || 
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isLandscape() {
+      return window.innerWidth > window.innerHeight;
+    }
+
+    function isFullscreen() {
+      return Boolean(document.fullscreenElement);
+    }
+
+    function total(obj) {
+      return Object.values(obj).reduce((a, b) => a + b, 0);
+    }
+
+    function hematoTotal() {
+      return HEMATO_CELLS
+        .filter(cell => !cell.separate)
+        .reduce((acc, cell) => acc + (state.hemato.counts[cell.key] || 0), 0);
+    }
+
+    function hematoSeparateTotal() {
+      return HEMATO_CELLS
+        .filter(cell => cell.separate)
+        .reduce((acc, cell) => acc + (state.hemato.counts[cell.key] || 0), 0);
+    }
+
+    function urineTotal() {
+      return total(state.urine.counts);
+    }
+
+    function percent(value, denominator) {
+      if (!denominator) return '0%';
+      const p = (value / denominator) * 100;
+      return p % 1 === 0 ? `${p.toFixed(0)}%` : `${p.toFixed(1)}%`;
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {}
+    }
+
+    function vibrate(pattern) {
+      if (!state.vibration || !navigator.vibrate) return;
+      navigator.vibrate(pattern);
+    }
+
+    function beep(kind = 'short') {
+      if (state.sound) {
+        try {
+          ensureAudio();
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          const duration = kind === 'long' ? 0.50 : 0.052;
+          const freq = kind === 'long' ? 510 : 940;
+
+          osc.type = kind === 'long' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (kind === 'long') osc.frequency.exponentialRampToValueAtTime(720, now + duration * 0.68);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(kind === 'long' ? 0.22 : 0.14, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {}
+      }
+
+      vibrate(kind === 'long' ? [70, 30, 120] : 18);
+    }
+
+    async function enterFullscreen(silent = false) {
+      if (isIOS()) {
+        fullscreenBtn.classList.remove('show');
+        stopFullscreenRetries();
+        return false;
+      }
+
+      if (!isLandscape()) {
+        fullscreenBtn.classList.remove('show');
+        stopFullscreenRetries();
+        return false;
+      }
+
+      if (isFullscreen()) {
+        fullscreenBtn.classList.remove('show');
+        stopFullscreenRetries();
+        return true;
+      }
+
+      const now = Date.now();
+      if (now - lastFullscreenTry < 180) return false;
+      lastFullscreenTry = now;
+
+      try {
+        await requestWakeLock();
+
+        const el = document.documentElement;
+        const request =
+          el.requestFullscreen ||
+          el.webkitRequestFullscreen ||
+          el.mozRequestFullScreen ||
+          el.msRequestFullscreen;
+
+        if (request) {
+          await request.call(el);
+        }
+
+        fullscreenBtn.classList.remove('show');
+        stopFullscreenRetries();
+
+        if (!silent) beep('short');
+        return true;
+      } catch (err) {
+        if (isLandscape() && !isFullscreen()) {
+          fullscreenBtn.classList.add('show');
+          if (!silent) showToast('Toque em “Tela cheia”');
+        }
+        return false;
+      }
+    }
+
+    function stopFullscreenRetries() {
+      if (fullscreenRetryTimer) {
+        clearInterval(fullscreenRetryTimer);
+        fullscreenRetryTimer = null;
+      }
+      fullscreenRetryCount = 0;
+    }
+
+    function scheduleLandscapeFullscreen() {
+      if (isIOS()) {
+        updateFullscreenButton();
+        return;
+      }
+
+      if (!autoFullscreenEnabled || !isLandscape() || isFullscreen()) {
+        updateFullscreenButton();
+        return;
+      }
+
+      enterFullscreen(true);
+
+      stopFullscreenRetries();
+      fullscreenRetryTimer = setInterval(() => {
+        fullscreenRetryCount += 1;
+
+        if (!isLandscape() || isFullscreen() || fullscreenRetryCount > 12) {
+          stopFullscreenRetries();
+          updateFullscreenButton();
+          return;
+        }
+
+        enterFullscreen(true);
+      }, 320);
+    }
+
+    function updateFullscreenButton() {
+      if (!isIOS() && isLandscape() && !isFullscreen()) {
+        fullscreenBtn.classList.add('show');
+      } else {
+        fullscreenBtn.classList.remove('show');
+      }
+    }
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1050);
+    }
+
+    function addCount(key) {
+      if (isLandscape() && !isFullscreen()) enterFullscreen(true);
+
+      if (state.mode === 'hemato') {
+        const target = 100;
+        const before = hematoTotal();
+
+        if (before >= target) {
+          beep('long');
+          showToast('Contagem finalizada em 100 células');
+          return;
+        }
+
+        const cellMeta = HEMATO_CELLS.find(cell => cell.key === key);
+
+        if (cellMeta && cellMeta.separate && before >= target) {
+          beep('long');
+          showToast('Eritroblastos bloqueados após 100 células');
+          return;
+        }
+
+        state.hemato.counts[key] += 1;
+        state.hemato.history.push(key);
+
+        const after = hematoTotal();
+
+        if (!(cellMeta && cellMeta.separate) && before < target && after === target) {
+          beep('long');
+          showToast('100 células atingidas');
+        } else {
+          beep('short');
+        }
+      } else {
+        state.urine.counts[key] += 1;
+        state.urine.history.push(key);
+        beep('short');
+      }
+
+      render();
+    }
+
+    function undo() {
+      if (state.mode === 'hemato') {
+        const key = state.hemato.history.pop();
+        if (!key) return;
+        state.hemato.counts[key] = Math.max(0, state.hemato.counts[key] - 1);
+      } else {
+        const key = state.urine.history.pop();
+        if (!key) return;
+        state.urine.counts[key] = Math.max(0, state.urine.counts[key] - 1);
+      }
+
+      beep('short');
+      render();
+    }
+
+    function resetCurrent() {
+      if (state.mode === 'hemato') {
+        state.hemato.counts = Object.fromEntries(HEMATO_CELLS.map(c => [c.key, 0]));
+        state.hemato.history = [];
+      } else {
+        state.urine.counts = Object.fromEntries(URINE_CELLS.map(c => [c.key, 0]));
+        state.urine.history = [];
+      }
+
+      beep('short');
+      render();
+    }
+
+    function subtotal() {
+      const stamp = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      if (state.mode === 'hemato') {
+        const n = hematoTotal();
+        if (!n) return;
+        state.hemato.subtotals.unshift({ stamp, total: n, counts: { ...state.hemato.counts } });
+        showToast(`Subtotal: ${n} células`);
+      } else {
+        const n = urineTotal();
+        if (!n) return;
+        state.urine.subtotals.unshift({ stamp, total: n, counts: { ...state.urine.counts } });
+        showToast(`Subtotal urina: ${n}`);
+      }
+
+      beep('long');
+      render();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      closeHome();
+      beep('short');
+      render();
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      beep('short');
+      render();
+    }
+
+    function toggleVibration() {
+      state.vibration = !state.vibration;
+      beep('short');
+      render();
+    }
+
+    function setTarget() {
+      state.target = 100;
+      beep('short');
+      render();
+    }
+
+    function timerRawElapsedMs() {
+      if (!state.timer.running) return state.timer.elapsedMs;
+      return state.timer.elapsedMs + (Date.now() - state.timer.startedAt);
+    }
+
+    function timerMs() {
+      const elapsed = timerRawElapsedMs();
+
+      if (state.timer.mode === 'down') {
+        return Math.max(0, state.timer.durationMs - elapsed);
+      }
+
+      return elapsed;
+    }
+
+    function formatTimer(ms) {
+      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      const mm = String(minutes).padStart(2, '0');
+      const ss = String(seconds).padStart(2, '0');
+
+      if (hours > 0) {
+        return `${hours}:${mm}:${ss}`;
+      }
+
+      return `${mm}:${ss}`;
+    }
+
+    function timerLabel() {
+      return state.timer.mode === 'down' ? 'Regressivo' : 'Cronômetro';
+    }
+
+    function updateTimerDisplay() {
+      const value = formatTimer(timerMs());
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-timer-text]'), function (el) {
+        el.textContent = value;
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-timer-mode]'), function (el) {
+        el.textContent = timerLabel();
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-timer-button]'), function (el) {
+        el.textContent = state.timer.running ? 'Pausar' : 'Iniciar';
+        el.classList.toggle('active', state.timer.running);
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-timer-mode-button]'), function (el) {
+        el.textContent = state.timer.mode === 'down' ? 'Reg' : 'Crono';
+        el.classList.toggle('active', state.timer.mode === 'down');
+      });
+
+      if (state.timer.mode === 'down' && state.timer.running && timerMs() <= 0 && !state.timer.alarmed) {
+        state.timer.running = false;
+        state.timer.elapsedMs = state.timer.durationMs;
+        state.timer.startedAt = null;
+        state.timer.alarmed = true;
+        beep('long');
+        showToast('Tempo finalizado');
+        render();
+      }
+    }
+
+    function toggleTimer() {
+      if (state.timer.running) {
+        state.timer.elapsedMs = timerRawElapsedMs();
+        state.timer.running = false;
+        state.timer.startedAt = null;
+        beep('short');
+      } else {
+        if (state.timer.mode === 'down' && timerMs() <= 0) {
+          state.timer.elapsedMs = 0;
+          state.timer.alarmed = false;
+        }
+
+        state.timer.running = true;
+        state.timer.startedAt = Date.now();
+        beep('short');
+      }
+
+      render();
+    }
+
+    function resetTimer() {
+      state.timer.running = false;
+      state.timer.startedAt = null;
+      state.timer.elapsedMs = 0;
+      state.timer.alarmed = false;
+      beep('short');
+      render();
+    }
+
+    function toggleTimerMode() {
+      state.timer.running = false;
+      state.timer.startedAt = null;
+      state.timer.elapsedMs = 0;
+      state.timer.alarmed = false;
+      state.timer.mode = state.timer.mode === 'down' ? 'up' : 'down';
+      beep('short');
+      render();
+    }
+
+    function setCountdownMinutes(minutes) {
+      state.timer.mode = 'down';
+      state.timer.running = false;
+      state.timer.startedAt = null;
+      state.timer.elapsedMs = 0;
+      state.timer.durationMs = minutes * 60 * 1000;
+      state.timer.alarmed = false;
+      beep('short');
+      render();
+    }
+
+    function cycleCountdownPreset() {
+      const presets = [60000, 180000, 300000, 600000];
+      const currentIndex = presets.indexOf(state.timer.durationMs);
+      const next = presets[(currentIndex + 1) % presets.length];
+
+      state.timer.mode = 'down';
+      state.timer.running = false;
+      state.timer.startedAt = null;
+      state.timer.elapsedMs = 0;
+      state.timer.durationMs = next;
+      state.timer.alarmed = false;
+
+      beep('short');
+      showToast(`Timer regressivo: ${formatTimer(next)}`);
+      render();
+    }
+
+    function openHome() {
+      homeScreen.classList.remove('hidden');
+    }
+
+    function closeHome() {
+      homeScreen.classList.add('hidden');
+    }
+
+    function selectModule(mode) {
+      state.mode = mode;
+      closeHome();
+      beep('short');
+      render();
+    }
+
+    window.selectModule = selectModule;
+
+    function openTimerAdjust() {
+      const remainingOrElapsed = timerMs();
+      let baseMs = state.timer.mode === 'down' ? Math.max(0, remainingOrElapsed) : state.timer.durationMs;
+
+      if (state.timer.mode === 'up') {
+        baseMs = 0;
+      }
+
+      const totalSeconds = Math.floor(baseMs / 1000);
+      timerMinutes.value = Math.floor(totalSeconds / 60);
+      timerSeconds.value = totalSeconds % 60;
+
+      timerAdjustModal.classList.add('show');
+      timerAdjustModal.setAttribute('aria-hidden', 'false');
+      beep('short');
+    }
+
+    function closeTimerAdjustModal() {
+      timerAdjustModal.classList.remove('show');
+      timerAdjustModal.setAttribute('aria-hidden', 'true');
+      beep('short');
+    }
+
+    function applyManualTimer() {
+      const min = Math.max(0, Number(timerMinutes.value) || 0);
+      const sec = Math.max(0, Math.min(59, Number(timerSeconds.value) || 0));
+      const ms = ((min * 60) + sec) * 1000;
+
+      state.timer.running = false;
+      state.timer.startedAt = null;
+      state.timer.elapsedMs = 0;
+      state.timer.alarmed = false;
+
+      if (ms > 0) {
+        state.timer.mode = 'down';
+        state.timer.durationMs = ms;
+        showToast(`Regressivo ajustado: ${formatTimer(ms)}`);
+      } else {
+        state.timer.mode = 'up';
+        state.timer.durationMs = 300000;
+        showToast('Cronômetro ajustado');
+      }
+
+      closeTimerAdjustModal();
+      render();
+    }
+
+    function setManualCronometer() {
+      state.timer.mode = 'up';
+      state.timer.running = false;
+      state.timer.startedAt = null;
+      state.timer.elapsedMs = 0;
+      state.timer.alarmed = false;
+      closeTimerAdjustModal();
+      render();
+    }
+
+    function resetManualTimerFromModal() {
+      resetTimer();
+      closeTimerAdjustModal();
+    }
+
+    function urineMethodInfo() {
+      const methods = {
+        neubauer: {
+          label: 'Neubauer',
+          short: 'Neubauer ×1.000',
+          factor: 1000,
+          unit: '/mL',
+          note: 'Câmara de Neubauer: resultado = contagem × 1.000/mL.'
+        },
+        kcell9: {
+          label: 'K-Cell 9 áreas',
+          short: 'K-Cell 9 ×1.000',
+          factor: 1000,
+          unit: '/mL',
+          note: 'K-Cell padrão: contar 9 retículos/círculos e multiplicar por 1.000/mL.'
+        },
+        kcell1: {
+          label: 'K-Cell 1 área',
+          short: 'K-Cell 1 ×9.000',
+          factor: 9000,
+          unit: '/mL',
+          note: 'K-Cell em alta celularidade: contar 1 retículo/círculo e multiplicar por 9.000/mL.'
+        }
+      };
+
+      return methods[state.urineMethod] || methods.neubauer;
+    }
+
+    function setUrineMethod(method) {
+      state.urineMethod = method;
+      beep('short');
+      render();
+    }
+
+    function renderHud() {
+      if (state.mode === 'hemato') {
+        const n = hematoTotal();
+        const erythroblasts = hematoSeparateTotal();
+        const target = 100;
+        const progress = Math.min(100, (n / target) * 100);
+
+        hud.innerHTML = `
+          <section class="readout-row">
+            <div class="readout">
+              <span class="mode">Hematologia</span>
+              <h1 class="total">${n}<small>/${target}</small></h1>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress"><i style="width:${progress}%"></i></div>
+              <div class="status">${n >= target ? 'Finalizado' : 'Em contagem'}${erythroblasts ? ` · Eritroblastos: ${erythroblasts}` : ''}</div>
+            </div>
+
+
+          </section>
+
+          <section class="control-row">
+            <button class="btn" id="urineBtn" type="button">Urina</button>
+            <button class="btn" id="timerModuleBtn" type="button">Timer</button>
+            <button class="btn" id="calcModuleBtn" type="button">Calc</button>
+            <button class="btn" id="homeBtn" type="button">Início</button>
+
+            <button class="btn good" id="subtotalBtn" type="button">Sub</button>
+            <button class="btn" id="summaryBtn" type="button">Res</button>
+            <button class="btn danger" id="resetBtn" type="button">Zerar</button>
+          </section>
+        `;
+      } else if (state.mode === 'calc') {
+        hud.innerHTML = `
+          <section class="readout-row">
+            <div class="readout">
+              <span class="mode">Ferramentas</span>
+              <h1 class="total">Calc</h1>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress"><i style="width:100%"></i></div>
+              <div class="status">Calculadoras laboratoriais rápidas</div>
+            </div>
+
+
+          </section>
+
+          <section class="control-row">
+            <button class="btn" id="hematoBtn" type="button">Hemato</button>
+            <button class="btn" id="urineBtn" type="button">Urina</button>
+            <button class="btn" id="timerModuleBtn" type="button">Timer</button>
+            <button class="btn" id="homeBtn" type="button">Início</button>
+
+          </section>
+        `;
+      } else if (state.mode === 'timer') {
+        const n = timerMs();
+        const progress = state.timer.mode === 'down' && state.timer.durationMs
+          ? Math.max(0, Math.min(100, (n / state.timer.durationMs) * 100))
+          : 100;
+
+        hud.innerHTML = `
+          <section class="readout-row timer-readout-clean">
+            <div class="readout">
+              <span class="mode">Timer</span>
+              <h1 class="total">⏱</h1>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress"><i style="width:${progress}%"></i></div>
+              <div class="status">${timerLabel()} · ${state.timer.running ? 'Rodando' : 'Pausado'} · toque no relógio grande para ajustar</div>
+            </div>
+          </section>
+
+          <section class="control-row">
+            <button class="btn" id="hematoBtn" type="button">Hemato</button>
+            <button class="btn" id="urineBtn" type="button">Urina</button>
+            <button class="btn" id="calcModuleBtn" type="button">Calc</button>
+            <button class="btn" id="homeBtn" type="button">Início</button>
+            <button class="btn ${state.timer.mode === 'down' ? 'active' : ''}" id="timerModeBtn" data-timer-mode-button type="button">${state.timer.mode === 'down' ? 'Reg' : 'Crono'}</button>
+            <button class="btn" id="timerPresetBtn" type="button">${state.timer.mode === 'down' ? formatTimer(state.timer.durationMs) : 'Tempo'}</button>
+            <button class="btn" id="timerManualBtn" type="button">Ajustar</button>
+            <button class="btn" id="timerResetBtn" type="button">ZT</button>
+          </section>
+        `;
+      } else {
+        const l = state.urine.counts.urineLeuko;
+        const h = state.urine.counts.urineRbc;
+        const n = urineTotal();
+        const method = urineMethodInfo();
+
+        hud.innerHTML = `
+          <section class="readout-row">
+            <div class="readout">
+              <span class="mode">Urina</span>
+              <h1 class="total">${n}</h1>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress"><i style="width:${n ? 100 : 0}%"></i></div>
+              <div class="status">Leuco ${l} · Hemác ${h} · ${method.short}</div>
+            </div>
+
+
+          </section>
+
+          <section class="control-row">
+            <button class="btn" id="hematoBtn" type="button">Hemato</button>
+            <button class="btn" id="timerModuleBtn" type="button">Timer</button>
+            <button class="btn" id="calcModuleBtn" type="button">Calc</button>
+            <button class="btn" id="homeBtn" type="button">Início</button>
+            <button class="btn ${state.urineMethod === 'neubauer' ? 'active' : ''}" id="methodNeubauer" type="button">Neubauer</button>
+            <button class="btn ${state.urineMethod === 'kcell9' ? 'active' : ''}" id="methodKcell9" type="button">K-Cell 9</button>
+            <button class="btn ${state.urineMethod === 'kcell1' ? 'active' : ''}" id="methodKcell1" type="button">K-Cell 1</button>
+
+            <button class="btn good" id="subtotalBtn" type="button">Sub</button>
+            <button class="btn" id="summaryBtn" type="button">Res</button>
+            <button class="btn danger" id="resetBtn" type="button">Zerar</button>
+          </section>
+        `;
+      }
+
+      const hematoBtn = document.getElementById('hematoBtn');
+      const urineBtn = document.getElementById('urineBtn');
+
+      if (hematoBtn) hematoBtn.addEventListener('click', () => setMode('hemato'));
+      if (urineBtn) urineBtn.addEventListener('click', () => setMode('urine'));
+
+      const timerModuleBtn = document.getElementById('timerModuleBtn');
+      const timerAdjustHud = document.getElementById('timerAdjustHud');
+      const timerManualBtn = document.getElementById('timerManualBtn');
+
+      if (timerModuleBtn) timerModuleBtn.addEventListener('click', () => setMode('timer'));
+
+      const calcModuleBtn = document.getElementById('calcModuleBtn');
+      const homeBtn = document.getElementById('homeBtn');
+
+      if (calcModuleBtn) calcModuleBtn.addEventListener('click', () => setMode('calc'));
+      if (homeBtn) homeBtn.addEventListener('click', openHome);
+
+      if (timerAdjustHud) timerAdjustHud.addEventListener('click', openTimerAdjust);
+      if (timerManualBtn) timerManualBtn.addEventListener('click', openTimerAdjust);
+
+      const subtotalBtn = document.getElementById('subtotalBtn');
+      const summaryBtn = document.getElementById('summaryBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      if (subtotalBtn) subtotalBtn.addEventListener('click', subtotal);
+      if (summaryBtn) summaryBtn.addEventListener('click', showSummary);
+      if (resetBtn) resetBtn.addEventListener('click', resetCurrent);
+
+      const timerBtn = document.getElementById('timerBtn');
+      const timerResetBtn = document.getElementById('timerResetBtn');
+
+      if (timerBtn) timerBtn.addEventListener('click', toggleTimer);
+
+      const timerModeBtn = document.getElementById('timerModeBtn');
+      const timerPresetBtn = document.getElementById('timerPresetBtn');
+
+      if (timerModeBtn) timerModeBtn.addEventListener('click', toggleTimerMode);
+      if (timerPresetBtn) timerPresetBtn.addEventListener('click', cycleCountdownPreset);
+      if (timerResetBtn) timerResetBtn.addEventListener('click', resetTimer);
+
+      const methodNeubauer = document.getElementById('methodNeubauer');
+      const methodKcell9 = document.getElementById('methodKcell9');
+      const methodKcell1 = document.getElementById('methodKcell1');
+
+      if (methodNeubauer) methodNeubauer.addEventListener('click', () => setUrineMethod('neubauer'));
+      if (methodKcell9) methodKcell9.addEventListener('click', () => setUrineMethod('kcell9'));
+      if (methodKcell1) methodKcell1.addEventListener('click', () => setUrineMethod('kcell1'));
+
+      const soundBtn = document.getElementById('soundBtn');
+      const vibBtn = document.getElementById('vibBtn');
+
+      if (soundBtn) soundBtn.addEventListener('click', toggleSound);
+      if (vibBtn) vibBtn.addEventListener('click', toggleVibration);
+    }
+
+    const CALC_LIST = [
+      { id: 'simple', group: 'Geral', title: 'Calculadora simples', desc: 'Operações básicas com teclado próprio.' },
+      { id: 'ag', group: 'Eletrólitos', title: 'Ânion gap', desc: 'AG e AG corrigido por albumina.' },
+      { id: 'osm', group: 'Eletrólitos', title: 'Osmolaridade / Na', desc: 'Osmolaridade calculada e sódio corrigido.' },
+      { id: 'calcium', group: 'Bioquímica', title: 'Cálcio corrigido', desc: 'Correção do cálcio pela albumina.' },
+      { id: 'egfr', group: 'Rim', title: 'eGFR CKD-EPI', desc: 'Estimativa de TFG CKD-EPI 2021.' },
+      { id: 'ldl', group: 'Cardio', title: 'LDL Friedewald', desc: 'LDL estimado e colesterol não-HDL.' },
+      { id: 'gas', group: 'Gasometria', title: 'Gasometria rápida', desc: 'Winter, P/F e leitura inicial.' },
+      { id: 'inr', group: 'Coagulação', title: 'INR', desc: 'INR por TP paciente, controle e ISI.' }
+    ];
+
+    const CALC_FIELDS = {
+      simple: [{ id: 'simple.expr', label: 'Expressão' }],
+      ag: [
+        { id: 'ag.na', label: 'Na⁺ mmol/L' },
+        { id: 'ag.cl', label: 'Cl⁻ mmol/L' },
+        { id: 'ag.hco3', label: 'HCO₃⁻ mmol/L' },
+        { id: 'ag.alb', label: 'Albumina g/dL' }
+      ],
+      osm: [
+        { id: 'osm.na', label: 'Na⁺ mmol/L' },
+        { id: 'osm.glu', label: 'Glicose mg/dL' },
+        { id: 'osm.urea', label: 'Ureia mg/dL' },
+        { id: 'osm.corrna', label: 'Na medido' }
+      ],
+      calcium: [
+        { id: 'ca.ca', label: 'Cálcio mg/dL' },
+        { id: 'ca.alb', label: 'Albumina g/dL' }
+      ],
+      egfr: [
+        { id: 'egfr.creat', label: 'Creat mg/dL' },
+        { id: 'egfr.age', label: 'Idade' }
+      ],
+      ldl: [
+        { id: 'ldl.ct', label: 'Colesterol total' },
+        { id: 'ldl.hdl', label: 'HDL' },
+        { id: 'ldl.tg', label: 'Triglicérides' }
+      ],
+      gas: [
+        { id: 'gas.ph', label: 'pH' },
+        { id: 'gas.pco2', label: 'pCO₂ mmHg' },
+        { id: 'gas.hco3', label: 'HCO₃ mmol/L' },
+        { id: 'gas.pao2', label: 'PaO₂ mmHg' },
+        { id: 'gas.fio2', label: 'FiO₂ % ou fração' }
+      ],
+      inr: [
+        { id: 'inr.tp', label: 'TP paciente s' },
+        { id: 'inr.ctrl', label: 'TP controle s' },
+        { id: 'inr.isi', label: 'ISI' }
+      ]
+    };
+
+    function fmt(value, digits = 2) {
+      if (!Number.isFinite(value)) return '—';
+      const rounded = Number(value.toFixed(digits));
+      return rounded.toLocaleString('pt-BR');
+    }
+
+    function calcValue(id) {
+      return Object.prototype.hasOwnProperty.call(state.calc.values, id) ? state.calc.values[id] : '';
+    }
+
+    function setCalcValue(id, value) {
+      state.calc.values[id] = String(value);
+    }
+
+    function calcNum(id) {
+      const raw = String(calcValue(id) || '').replace(',', '.');
+      return Number(raw);
+    }
+
+    function selectCalc(calcId) {
+      state.calc.active = calcId;
+      const fields = CALC_FIELDS[calcId] || [];
+      state.calc.activeField = fields.length ? fields[0].id : null;
+      beep('short');
+      renderKeys();
+    }
+
+    function backToCalcMenu() {
+      state.calc.active = 'menu';
+      state.calc.activeField = null;
+      beep('short');
+      renderKeys();
+    }
+
+    function selectCalcField(fieldId) {
+      state.calc.activeField = fieldId;
+      beep('short');
+      renderKeys();
+    }
+
+    function safeEvalExpression(expression) {
+      const raw = String(expression || '').trim();
+      if (!raw) return '';
+      if (!/^[0-9+\-*/().\s%^,]+$/.test(raw)) return 'Erro';
+
+      try {
+        const normalized = raw
+          .replace(/,/g, '.')
+          .replace(/\^/g, '**')
+          .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+        const result = Function(`"use strict"; return (${normalized})`)();
+        return Number.isFinite(result) ? fmt(result, 6) : 'Erro';
+      } catch (err) {
+        return 'Erro';
+      }
+    }
+
+    function line(label, value) {
+      return `<div class="out-line"><span>${label}</span><strong>${value}</strong></div>`;
+    }
+
+    function renderCalculatorModule() {
+      grid.className = 'grid calc-grid';
+
+      if (state.calc.active === 'menu') {
+        grid.innerHTML = `
+          <section class="calc-home">
+            <div class="calc-home-grid">
+              ${CALC_LIST.map(calc => `
+                <button class="calc-choice" data-calc-open="${calc.id}" type="button">
+                  <small>${calc.group}</small>
+                  <b>${calc.title}</b>
+                  <span>${calc.desc}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        `;
+
+        grid.querySelectorAll('[data-calc-open]').forEach(btn => {
+          btn.addEventListener('click', () => selectCalc(btn.dataset.calcOpen));
+        });
+        return;
+      }
+
+      renderCalcDetail(state.calc.active);
+    }
+
+    function renderCalcDetail(calcId) {
+      const calc = CALC_LIST.find(item => item.id === calcId) || CALC_LIST[0];
+      const output = calcOutput(calcId);
+      const isSimple = calcId === 'simple';
+
+      grid.innerHTML = `
+        <section class="calc-screen">
+          <nav class="calc-shortcuts">
+            <button class="btn" id="calcMenuBtn" type="button">Menu</button>
+            ${CALC_LIST.map(item => `
+              <button class="btn ${item.id === calcId ? 'active' : ''}" data-calc-shortcut="${item.id}" type="button">${item.title.replace('Calculadora ', '').replace(' corrigido', '')}</button>
+            `).join('')}
+          </nav>
+
+          <section class="calc-work">
+            <article class="calc-detail-card">
+              <div class="calc-title-row">
+                <div>
+                  <h3>${calc.title}</h3>
+                  <p>${calc.desc}</p>
+                </div>
+              </div>
+
+              ${isSimple ? renderSimpleCalcBody(output) : renderClinicalCalcBody(calcId, output)}
+            </article>
+
+            <aside class="calc-keypad-card">
+              <div class="calc-keypad">
+                ${renderCalcKeypad(isSimple)}
+              </div>
+            </aside>
+          </section>
+        </section>
+      `;
+
+      document.getElementById('calcMenuBtn').addEventListener('click', backToCalcMenu);
+      grid.querySelectorAll('[data-calc-shortcut]').forEach(btn => {
+        btn.addEventListener('click', () => selectCalc(btn.dataset.calcShortcut));
+      });
+
+      grid.querySelectorAll('[data-calc-field]').forEach(field => {
+        field.addEventListener('click', () => selectCalcField(field.dataset.calcField));
+      });
+
+      grid.querySelectorAll('[data-calc-key]').forEach(btn => {
+        btn.addEventListener('click', () => handleCalcKey(btn.dataset.calcKey));
+      });
+
+      const sexM = document.getElementById('egfrSexM');
+      const sexF = document.getElementById('egfrSexF');
+      if (sexM) sexM.addEventListener('click', () => { setCalcValue('egfr.sex', 'M'); renderKeys(); });
+      if (sexF) sexF.addEventListener('click', () => { setCalcValue('egfr.sex', 'F'); renderKeys(); });
+    }
+
+    function renderSimpleCalcBody(output) {
+      const expr = calcValue('simple.expr');
+
+      return `
+        <div
+          class="calc-expression-display ${state.calc.activeField === 'simple.expr' ? 'active' : ''}"
+          data-calc-field="simple.expr"
+        >${expr || '0'}</div>
+
+        <div class="calc-result-main">${output.main}</div>
+        <p class="calc-note">Toque no visor e use o teclado próprio. Operadores: +, −, ×, ÷, %, ^ e parênteses.</p>
+      `;
+    }
+
+    function renderClinicalCalcBody(calcId, output) {
+      const fields = CALC_FIELDS[calcId] || [];
+      const sex = calcValue('egfr.sex') || 'M';
+
+      return `
+        <div class="field-grid calc-fields">
+          ${fields.map(field => `
+            <div class="field calc-field">
+              <label>${field.label}</label>
+              <input
+                readonly
+                inputmode="none"
+                class="${state.calc.activeField === field.id ? 'active' : ''}"
+                value="${calcValue(field.id)}"
+                data-calc-field="${field.id}"
+                placeholder="—"
+              />
+            </div>
+          `).join('')}
+
+          ${calcId === 'egfr' ? `
+            <div class="field calc-field">
+              <label>Sexo</label>
+              <div class="option-row">
+                <button class="btn ${sex === 'M' ? 'active' : ''}" id="egfrSexM" type="button">M</button>
+                <button class="btn ${sex === 'F' ? 'active' : ''}" id="egfrSexF" type="button">F</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="calc-output v18">${output.html}</div>
+        <p class="calc-note">${output.note}</p>
+      `;
+    }
+
+    function renderCalcKeypad(isSimple) {
+      const base = ['7','8','9','⌫','4','5','6','C','1','2','3','±','0',',','.','OK'];
+      const ops = ['+','−','×','÷','(',')','^','%'];
+
+      const keys = isSimple ? [...base, ...ops, '='] : base;
+
+      return keys.map(key => {
+        const klass =
+          key === 'C' || key === '⌫' ? 'danger' :
+          key === 'OK' || key === '=' ? 'good' :
+          ['+','−','×','÷','(',')','^','%','±'].includes(key) ? 'op' : '';
+
+        return `<button class="keypad-btn ${klass}" data-calc-key="${key}" type="button">${key}</button>`;
+      }).join('');
+    }
+
+    function handleCalcKey(key) {
+      const active = state.calc.activeField;
+      if (!active) return;
+
+      let value = calcValue(active);
+
+      if (key === 'OK' || key === '=') {
+        if (state.calc.active === 'simple') {
+          const result = safeEvalExpression(value);
+          if (result !== 'Erro' && result !== '') setCalcValue(active, String(result).replace(/\./g, ','));
+        } else {
+          moveToNextCalcField();
+        }
+        beep('short');
+        renderKeys();
+        return;
+      }
+
+      if (key === 'C') {
+        setCalcValue(active, '');
+        beep('short');
+        renderKeys();
+        return;
+      }
+
+      if (key === '⌫') {
+        setCalcValue(active, value.slice(0, -1));
+        beep('short');
+        renderKeys();
+        return;
+      }
+
+      if (key === '±') {
+        if (value.startsWith('-')) value = value.slice(1);
+        else value = '-' + value;
+        setCalcValue(active, value);
+        beep('short');
+        renderKeys();
+        return;
+      }
+
+      const mapped = key
+        .replace('−', '-')
+        .replace('×', '*')
+        .replace('÷', '/');
+
+      if (state.calc.active !== 'simple' && !/[0-9,.]/.test(mapped)) return;
+
+      setCalcValue(active, value + mapped);
+      beep('short');
+      renderKeys();
+    }
+
+    function moveToNextCalcField() {
+      const fields = CALC_FIELDS[state.calc.active] || [];
+      const idx = fields.findIndex(field => field.id === state.calc.activeField);
+      const next = fields[(idx + 1) % fields.length];
+      if (next) state.calc.activeField = next.id;
+    }
+
+    function calcOutput(calcId) {
+      if (calcId === 'simple') {
+        const result = safeEvalExpression(calcValue('simple.expr'));
+        return { main: result || '0' };
+      }
+
+      if (calcId === 'ag') {
+        const na = calcNum('ag.na');
+        const cl = calcNum('ag.cl');
+        const hco3 = calcNum('ag.hco3');
+        const alb = calcNum('ag.alb');
+        let html = '';
+        if (Number.isFinite(na) && Number.isFinite(cl) && Number.isFinite(hco3)) {
+          const ag = na - (cl + hco3);
+          html += line('Ânion gap', `${fmt(ag, 1)} mmol/L`);
+          if (Number.isFinite(alb)) {
+            html += line('AG corrigido', `${fmt(ag + 2.5 * (4 - alb), 1)} mmol/L`);
+          }
+        }
+        return { html: html || line('Resultado', '—'), note: 'AG = Na − (Cl + HCO₃). AG corrigido = AG + 2,5 × (4 − albumina).' };
+      }
+
+      if (calcId === 'osm') {
+        const na = calcNum('osm.na');
+        const glu = calcNum('osm.glu');
+        const urea = calcNum('osm.urea');
+        const corrNa = calcNum('osm.corrna');
+        let html = '';
+        if (Number.isFinite(na) && Number.isFinite(glu) && Number.isFinite(urea)) {
+          html += line('Osmolaridade calc', `${fmt((2 * na) + (glu / 18) + (urea / 6), 1)} mOsm/kg`);
+        }
+        if (Number.isFinite(corrNa) && Number.isFinite(glu)) {
+          html += line('Na corrigido', `${fmt(corrNa + 1.6 * ((glu - 100) / 100), 1)} mmol/L`);
+        }
+        return { html: html || line('Resultado', '—'), note: 'Osm calc ≈ 2Na + glicose/18 + ureia/6. Na corrigido = Na + 1,6×((glicose−100)/100).' };
+      }
+
+      if (calcId === 'calcium') {
+        const ca = calcNum('ca.ca');
+        const alb = calcNum('ca.alb');
+        let html = '';
+        if (Number.isFinite(ca) && Number.isFinite(alb)) {
+          html += line('Ca corrigido', `${fmt(ca + 0.8 * (4 - alb), 2)} mg/dL`);
+        }
+        return { html: html || line('Resultado', '—'), note: 'Ca corrigido = Ca + 0,8 × (4 − albumina).' };
+      }
+
+      if (calcId === 'egfr') {
+        const scr = calcNum('egfr.creat');
+        const age = calcNum('egfr.age');
+        const sex = calcValue('egfr.sex') || 'M';
+        let html = '';
+        if (Number.isFinite(scr) && scr > 0 && Number.isFinite(age) && age > 0) {
+          const female = sex === 'F';
+          const k = female ? 0.7 : 0.9;
+          const alpha = female ? -0.241 : -0.302;
+          const egfr = 142 *
+            Math.pow(Math.min(scr / k, 1), alpha) *
+            Math.pow(Math.max(scr / k, 1), -1.200) *
+            Math.pow(0.9938, age) *
+            (female ? 1.012 : 1);
+
+          html += line('eGFR', `${fmt(egfr, 1)} mL/min/1,73m²`);
+        }
+        return { html: html || line('Resultado', '—'), note: 'Equação CKD-EPI 2021 por creatinina, sem fator racial.' };
+      }
+
+      if (calcId === 'ldl') {
+        const ct = calcNum('ldl.ct');
+        const hdl = calcNum('ldl.hdl');
+        const tg = calcNum('ldl.tg');
+        let html = '';
+        if (Number.isFinite(ct) && Number.isFinite(hdl) && Number.isFinite(tg)) {
+          html += line('LDL estimado', `${fmt(ct - hdl - (tg / 5), 1)} mg/dL`);
+          html += line('Não-HDL', `${fmt(ct - hdl, 1)} mg/dL`);
+          if (tg >= 400) html += line('Alerta', 'TG ≥ 400');
+        }
+        return { html: html || line('Resultado', '—'), note: 'LDL = CT − HDL − TG/5. Evitar se TG ≥ 400 mg/dL.' };
+      }
+
+      if (calcId === 'gas') {
+        const ph = calcNum('gas.ph');
+        const pco2 = calcNum('gas.pco2');
+        const hco3 = calcNum('gas.hco3');
+        const pao2 = calcNum('gas.pao2');
+        let fio2 = calcNum('gas.fio2');
+        let html = '';
+        if (Number.isFinite(hco3)) {
+          const winter = 1.5 * hco3 + 8;
+          html += line('Winter pCO₂ esperada', `${fmt(winter - 2, 1)}–${fmt(winter + 2, 1)} mmHg`);
+        }
+        if (Number.isFinite(pao2) && Number.isFinite(fio2) && fio2 > 0) {
+          if (fio2 > 1) fio2 = fio2 / 100;
+          html += line('Relação P/F', fmt(pao2 / fio2, 0));
+        }
+        if (Number.isFinite(ph) && Number.isFinite(pco2) && Number.isFinite(hco3)) {
+          let primary = 'padrão misto/indefinido';
+          if (ph < 7.35 && hco3 < 22) primary = 'acidose metabólica provável';
+          else if (ph < 7.35 && pco2 > 45) primary = 'acidose respiratória provável';
+          else if (ph > 7.45 && hco3 > 26) primary = 'alcalose metabólica provável';
+          else if (ph > 7.45 && pco2 < 35) primary = 'alcalose respiratória provável';
+          html += line('Leitura inicial', primary);
+        }
+        return { html: html || line('Resultado', '—'), note: 'Winter: pCO₂ esperada = 1,5×HCO₃ + 8 ±2. P/F = PaO₂/FiO₂.' };
+      }
+
+      if (calcId === 'inr') {
+        const tp = calcNum('inr.tp');
+        const ctrl = calcNum('inr.ctrl');
+        const isi = calcNum('inr.isi');
+        let html = '';
+        if (Number.isFinite(tp) && Number.isFinite(ctrl) && ctrl > 0 && Number.isFinite(isi)) {
+          html += line('INR', fmt(Math.pow(tp / ctrl, isi), 2));
+        }
+        return { html: html || line('Resultado', '—'), note: 'INR = (TP paciente / TP controle)^ISI.' };
+      }
+
+      return { html: line('Resultado', '—'), note: '' };
+    }
+
+    function renderKeys() {
+      if (state.mode === 'calc') {
+        renderCalculatorModule();
+        return;
+      }
+
+      if (state.mode === 'timer') {
+        grid.className = 'grid timer-grid';
+        grid.innerHTML = `
+          <section class="timer-panel">
+            <div class="timer-display-large">
+              <button id="timerAdjustMain" type="button">
+                <span class="timer-mode-big" data-timer-mode>${timerLabel()}</span>
+                <span class="timer-time-big" data-timer-text>${formatTimer(timerMs())}</span>
+                <span class="timer-hint">Toque no relógio para ajuste manual</span>
+              </button>
+            </div>
+
+            <section class="timer-presets">
+              <button class="btn" id="preset1" type="button">1 min</button>
+              <button class="btn" id="preset3" type="button">3 min</button>
+              <button class="btn" id="preset5" type="button">5 min</button>
+              <button class="btn" id="preset10" type="button">10 min</button>
+              <button class="btn good" id="timerStartMain" type="button">${state.timer.running ? 'Pausar' : 'Iniciar'}</button>
+              <button class="btn danger" id="timerResetMain" type="button">Zerar</button>
+            </section>
+          </section>
+        `;
+
+        document.getElementById('timerAdjustMain').addEventListener('click', openTimerAdjust);
+        document.getElementById('preset1').addEventListener('click', () => setCountdownMinutes(1));
+        document.getElementById('preset3').addEventListener('click', () => setCountdownMinutes(3));
+        document.getElementById('preset5').addEventListener('click', () => setCountdownMinutes(5));
+        document.getElementById('preset10').addEventListener('click', () => setCountdownMinutes(10));
+        document.getElementById('timerStartMain').addEventListener('click', toggleTimer);
+        document.getElementById('timerResetMain').addEventListener('click', resetTimer);
+        return;
+      }
+
+      const cells = state.mode === 'hemato' ? HEMATO_CELLS : URINE_CELLS;
+      const counts = state.mode === 'hemato' ? state.hemato.counts : state.urine.counts;
+      const denominator = state.mode === 'hemato' ? hematoTotal() : urineTotal();
+
+      grid.className = state.mode === 'urine' ? 'grid urine' : 'grid';
+      grid.innerHTML = '';
+
+      cells.forEach(cell => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = [
+          'key',
+          cell.hot ? 'hot' : '',
+          cell.wide ? 'wide' : ''
+        ].filter(Boolean).join(' ');
+
+        btn.innerHTML = `
+          <span class="key-name">${cell.label}</span>
+          <strong class="key-count">${counts[cell.key]}</strong>
+          <span class="key-sub">${cell.sub}</span>
+        `;
+
+        btn.addEventListener('click', () => addCount(cell.key));
+        grid.appendChild(btn);
+      });
+    }
+
+    function showSummary() {
+      if (state.mode === 'hemato') {
+        const n = hematoTotal();
+        const rows = HEMATO_CELLS
+          .filter(cell => !cell.separate)
+          .map(cell => `
+            <tr>
+              <td>${cell.label}</td>
+              <td>${state.hemato.counts[cell.key]}</td>
+              <td>${percent(state.hemato.counts[cell.key], n)}</td>
+            </tr>
+          `).join('');
+
+        const erythroblasts = state.hemato.counts.erythroblast || 0;
+        const erythroblastRow = `
+          <tr>
+            <td colspan="3" class="erythroblast-summary">
+              Foram encontrados <strong>${erythroblasts}</strong> eritroblastos em 100 células contadas.
+            </td>
+          </tr>
+        `;
+
+        summaryContent.innerHTML = `
+          <p class="method-note">
+            Timer: <strong>${timerLabel()} ${formatTimer(timerMs())}</strong>
+          </p>
+
+          <table class="summary-table">
+            <thead>
+              <tr><th>Célula</th><th>N</th><th>%</th></tr>
+            </thead>
+            <tbody>
+              ${rows}
+              <tr><th>Total diferencial leucocitário</th><th>${n}</th><th>${percent(n, 100)}</th></tr>
+              ${erythroblastRow}
+            </tbody>
+          </table>
+        `;
+      } else {
+        const l = state.urine.counts.urineLeuko;
+        const h = state.urine.counts.urineRbc;
+        const method = urineMethodInfo();
+        const factor = method.factor;
+        const lResult = l * factor;
+        const hResult = h * factor;
+
+        summaryContent.innerHTML = `
+          <p class="method-note">
+            Método configurado: <span class="method-badge">${method.label}</span><br>
+            ${method.note}<br>
+            Timer: <strong>${timerLabel()} ${formatTimer(timerMs())}</strong>
+          </p>
+
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Contagem bruta</th>
+                <th>Resultado calculado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Leucócitos</td><td>${l}</td><td>${lResult.toLocaleString('pt-BR')} ${method.unit}</td></tr>
+              <tr><td>Hemácias</td><td>${h}</td><td>${hResult.toLocaleString('pt-BR')} ${method.unit}</td></tr>
+              <tr><th>Total bruto</th><th>${l + h}</th><th></th></tr>
+            </tbody>
+          </table>
+
+          <p class="muted-note">
+            Observação: usar o fator apenas se o preparo, volume e área contada forem compatíveis com o protocolo interno do laboratório.
+          </p>
+        `;
+      }
+
+      summaryModal.classList.add('show');
+      summaryModal.setAttribute('aria-hidden', 'false');
+      beep('short');
+    }
+
+    function closeModal() {
+      summaryModal.classList.remove('show');
+      summaryModal.setAttribute('aria-hidden', 'true');
+      beep('short');
+    }
+
+    function render() {
+      renderHud();
+      renderKeys();
+      updateFullscreenButton();
+    }
+
+    fullscreenBtn.addEventListener('click', () => enterFullscreen(false));
+    closeSummary.addEventListener('click', closeModal);
+    closeTimerAdjust.addEventListener('click', closeTimerAdjustModal);
+    applyTimerAdjust.addEventListener('click', applyManualTimer);
+    resetTimerAdjust.addEventListener('click', resetManualTimerFromModal);
+    manualCronoBtn.addEventListener('click', setManualCronometer);
+
+    var homeButtons = document.querySelectorAll('[data-home-mode]');
+    for (var hbIndex = 0; hbIndex < homeButtons.length; hbIndex += 1) {
+      homeButtons[hbIndex].addEventListener('click', function () {
+        selectModule(this.getAttribute('data-home-mode'));
+      });
+    }
+
+    summaryModal.addEventListener('click', event => {
+      if (event.target === summaryModal) closeModal();
+    });
+
+    timerAdjustModal.addEventListener('click', event => {
+      if (event.target === timerAdjustModal) closeTimerAdjustModal();
+    });
+
+    window.addEventListener('resize', () => {
+      updateFullscreenButton();
+      if (isLandscape()) scheduleLandscapeFullscreen();
+      else stopFullscreenRetries();
+    });
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(scheduleLandscapeFullscreen, 80);
+      setTimeout(scheduleLandscapeFullscreen, 280);
+      setTimeout(scheduleLandscapeFullscreen, 650);
+    });
+
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', () => {
+        setTimeout(scheduleLandscapeFullscreen, 80);
+        setTimeout(scheduleLandscapeFullscreen, 280);
+      });
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (isLandscape()) scheduleLandscapeFullscreen();
+      });
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+        if (isLandscape()) scheduleLandscapeFullscreen();
+      }
+    });
+
+    document.addEventListener('pointerdown', () => {
+      if (isLandscape() && !isFullscreen()) {
+        enterFullscreen(true);
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchstart', () => {
+      if (isLandscape() && !isFullscreen()) {
+        enterFullscreen(true);
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', () => {
+      if (isLandscape() && !isFullscreen()) {
+        enterFullscreen(true);
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        if (timerAdjustModal.classList.contains('show')) closeTimerAdjustModal();
+        else if (summaryModal.classList.contains('show')) closeModal();
+        else if (!homeScreen.classList.contains('hidden')) closeHome();
+        else resetCurrent();
+      }
+
+    });
+
+    requestWakeLock();
+    render();
+    setInterval(updateTimerDisplay, 250);
+    if (isLandscape()) {
+      setTimeout(scheduleLandscapeFullscreen, 250);
+    }
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator && window.location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+
+</body>
+</html>
