@@ -1,25 +1,3 @@
-NYX Cell Counter — PWA Universal Android + iPhone
-
-Objetivo:
-Esta versão foi preparada para abrir tanto no Android quanto no iPhone como Web App/PWA.
-
-Importante:
-Não distribua como arquivo HTML solto para iPhone. O iOS pode abrir HTML local em modo preview/Quick Look e não executar JavaScript.
-Publique estes arquivos em uma hospedagem HTTPS.
-
-Arquivos:
-- index.html
-- manifest.webmanifest
-- sw.js
-- icons/
-
-Onde publicar:
-1. GitHub Pages
-2. Netlify
-3. Vercel
-4. Firebase Hosting
-5. Servidor próprio com HTTPS
-
 Instalação no Android:
 1. Abra a URL no Chrome.
 2. Menu ⋮.
