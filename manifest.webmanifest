@@ -1,7 +1,7 @@
 {
-  "name": "NYX Cell Counter",
+  "name": "NYX Cell Counter Acadêmico",
   "short_name": "NYX Counter",
-  "description": "Contador hematológico, urina, timer e calculadoras laboratoriais.",
+  "description": "Contador hematológico, urina, timer, calculadoras e manual para laboratório didático.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

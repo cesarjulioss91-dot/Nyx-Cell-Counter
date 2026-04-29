@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nyx-cell-counter-v1';
+const CACHE_NAME = 'nyx-cell-counter-academico-v1-4-sem-diluicao';
 const ASSETS = [
   './',
   './index.html',
